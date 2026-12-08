@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  /* pure-black industrial base (Diesel Dolls dark theme) */
+  --color-ink-950: #000000;
+  --color-ink-900: #050505;
+  --color-ink-800: #0a0a0a;
+  --color-ink-700: #141414;
+  --color-ink-600: #1f1f1f;
+  --color-ink-500: #2e2e2e;
+
+  --color-paper: #ffffff; /* primary text */
+  --color-muted: rgba(255, 255, 255, 0.6); /* secondary text */
+  --color-faint: rgba(255, 255, 255, 0.35); /* tertiary */
+
+  --color-signal: #ffffff; /* monochrome accent */
+  --color-success: #5fbf7a;
+  --color-warning: #d9a441;
+  --color-danger: #e06a5f;
+  --color-info: #6aa8d9;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo-black), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 0rem;
+
+  /* glass — used selectively, not everywhere */
+  --color-glass: rgba(0, 0, 0, 0.55);
+  --color-glass-strong: rgba(0, 0, 0, 0.72);
+  --color-hairline: rgba(255, 255, 255, 0.1);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: #000000;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #ffffff;
+  color: #000000;
+}
+
+/* thin industrial scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2e2e2e; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@utility glass {
+  background: var(--color-glass);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--color-hairline);
+}
+
+@utility glass-strong {
+  background: var(--color-glass-strong);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@utility hairline {
+  border: 1px solid var(--color-hairline);
+}
+
+@utility text-balance-tight {
+  text-wrap: balance;
+}
+
+/* subtle entrance, used sparingly */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up { animation: none; }
+  * { transition-duration: 0.01ms !important; }
+}

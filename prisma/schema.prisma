@@ -1,0 +1,682 @@
+// TRAЕ Multi-Vendor Marketplace — Prisma schema
+// PostgreSQL. Monetary values: Int paisa (1 PKR = 100 paisa).
+// Role/status "enums" are String fields; canonical values live in src/lib/enums.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Identity & access ----------
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  phone          String?
+  name           String
+  passwordHash   String
+  role           String // CUSTOMER | VENDOR | ADMIN | SUPER_ADMIN
+  status         String    @default("ACTIVE") // PENDING | ACTIVE | SUSPENDED | DELETED
+  emailVerifiedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  sessions       Session[]
+  addresses      Address[]
+  vendorProfile  VendorProfile?
+  orders         Order[]
+  cart           Cart?
+  wishlist       Wishlist?
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  ip        String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Address {
+  id          String  @id @default(cuid())
+  userId      String
+  label       String?
+  recipient   String
+  phone       String
+  line1       String
+  line2       String?
+  city        String
+  province    String  @default("Punjab")
+  postalCode  String?
+  isDefault   Boolean @default(false)
+  createdAt   DateTime @default(now())
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------- Vendor onboarding ----------
+
+model VendorProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  storeName       String
+  slug            String   @unique
+  description     String?
+  legalName       String
+  phone           String
+  cnicNumber      String? // stored encrypted-at-application-layer (src/lib/crypto.ts)
+  businessAddress String?
+  bankAccountTitle String?
+  iban            String? // stored encrypted-at-application-layer
+  bankName        String?
+  logoKey         String?
+  bannerKey       String?
+  brandColor      String?
+  status          String   @default("PENDING") // PENDING | APPROVED | REJECTED | CORRECTIONS_REQUESTED | SUSPENDED
+  reviewNote      String?
+  commissionBps   Int? // vendor-specific commission, basis points; null = platform default
+  appliedAt       DateTime @default(now())
+  approvedAt      DateTime?
+  updatedAt       DateTime @updatedAt
+
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents   VendorDocument[]
+  products    Product[]
+  applications VendorApplication[]
+  subOrders   VendorOrder[]
+  ledger      LedgerEntry[]
+  payoutRequests PayoutRequest[]
+  bankAccounts VendorBankAccount[]
+}
+
+model VendorApplication {
+  id            String   @id @default(cuid())
+  vendorId      String
+  status        String   @default("PENDING") // PENDING | APPROVED | REJECTED | CORRECTIONS_REQUESTED | RESUBMITTED
+  submittedData String // JSON snapshot of application section 1
+  reviewNote    String?
+  correctionsRequestedAt DateTime?
+  decidedBy     String?
+  decidedAt     DateTime?
+  createdAt     DateTime @default(now())
+  vendor        VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  reviews       VendorApplicationReview[]
+
+  @@index([status])
+}
+
+model VendorApplicationReview {
+  id         String   @id @default(cuid())
+  applicationId String
+  action     String // APPROVED | REJECTED | CORRECTIONS_REQUESTED
+  reason     String?
+  reviewerId String
+  createdAt  DateTime @default(now())
+  application VendorApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+}
+
+model VendorBankAccount {
+  id        String   @id @default(cuid())
+  vendorId  String
+  title     String
+  bankName  String
+  iban      String // encrypted at application layer
+  isCurrent Boolean  @default(true)
+  addedAt   DateTime @default(now())
+  vendor    VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+}
+
+model VendorDocument {
+  id        String   @id @default(cuid())
+  vendorId  String
+  type      String // CNIC_FRONT | CNIC_BACK | BUSINESS_REG | BANK_PROOF | NTN | OTHER
+  storageKey String  @unique // private uploads dir; never served publicly
+  fileName  String
+  mime      String
+  sizeBytes Int
+  uploadedAt DateTime @default(now())
+  vendor    VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+}
+
+// ---------- Catalog ----------
+
+model Category {
+  id       String  @id @default(cuid())
+  name     String
+  slug     String  @unique
+  parentId String?
+  imageUrl String?
+  sortOrder Int    @default(0)
+  active   Boolean @default(true)
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  vendorId      String
+  categoryId    String
+  slug          String   @unique
+  title         String
+  description   String?
+  fabric        String?
+  brandLabel    String? // free-text brand shown on storefront
+  basePricePaisa Int
+  compareAtPaisa Int? // only set when a genuine discount exists
+  status        String   @default("DRAFT") // DRAFT | PENDING | PUBLISHED | REJECTED | ARCHIVED
+  rejectionReason String?
+  sizesCsv      String // canonical available sizes, e.g. "S,M,L,XL"
+  colorsCsv     String // canonical available colors, e.g. "Black,White"
+  publishedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  deletedAt     DateTime?
+
+  vendor       VendorProfile @relation(fields: [vendorId], references: [id])
+  category     Category      @relation(fields: [categoryId], references: [id])
+  images       ProductImage[]
+  variants     ProductVariant[]
+  versions     ProductVersion[]
+  orderItems   OrderItem[]
+  cartItems    CartItem[]
+  wishlistItems WishlistItem[]
+  applicationId String? // products submitted inside an application
+
+  @@index([status, categoryId])
+  @@index([vendorId, status])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String // public product image path
+  alt       String?
+  sortOrder Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model ProductVariant {
+  id          String  @id @default(cuid())
+  productId   String
+  size        String
+  color       String
+  sku         String  @unique
+  priceDeltaPaisa Int @default(0)
+  stock       Int     @default(0)
+  active      Boolean @default(true)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, size, color])
+}
+
+// Pending-vs-published edit workflow: submitted changes are snapshots awaiting review.
+model ProductVersion {
+  id          String   @id @default(cuid())
+  productId   String
+  data        String // JSON snapshot of proposed fields
+  changeType  String   @default("EDIT") // NEW | EDIT | PRICE | CONTENT
+  status      String   @default("PENDING") // PENDING | APPROVED | REJECTED | SUPERSEDED
+  reason      String?  // rejection/correction reason shown to vendor
+  submittedAt DateTime @default(now())
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, status])
+  @@index([status])
+}
+
+// ---------- Shopping ----------
+
+model Cart {
+  id               String   @id @default(cuid())
+  userId           String?  @unique
+  guestToken       String?  @unique // anonymous cart cookie id
+  mergedIntoUserId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items            CartItem[]
+}
+
+model CartItem {
+  id        String  @id @default(cuid())
+  cartId    String
+  productId String
+  variantId String
+  quantity  Int
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId])
+}
+
+model Wishlist {
+  id     String   @id @default(cuid())
+  userId String   @unique
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items  WishlistItem[]
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  wishlistId String
+  productId String
+  addedAt   DateTime @default(now())
+  wishlist  Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([wishlistId, productId])
+}
+
+// ---------- Orders ----------
+
+model Order {
+  id              String   @id @default(cuid())
+  orderNo         String   @unique // human reference, e.g. TRAE-2026-000123
+  userId          String
+  addressSnapshot String // JSON: recipient, phone, line1, city, province...
+  paymentMethod   String // COD | BANK_TRANSFER | CARD
+  paymentStatus   String   @default("UNPAID") // UNPAID | AWAITING_VERIFICATION | PAID | PARTIALLY_REFUNDED | REFUNDED | FAILED | COLLECTED (COD reconciled)
+  status          String   @default("PENDING_PAYMENT") // PENDING_PAYMENT | PAYMENT_VERIFICATION_PENDING | CONFIRMED | PROCESSING | READY_FOR_DISPATCH | DISPATCHED | IN_TRANSIT | DELIVERED | CANCELLED | RETURN_REQUESTED | RETURNED | REFUNDED
+  subtotalPaisa   Int
+  shippingPaisa   Int
+  discountPaisa   Int      @default(0)
+  taxPaisa        Int      @default(0)
+  totalPaisa      Int
+  placedAt        DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  cancelledAt     DateTime?
+
+  user        User          @relation(fields: [userId], references: [id])
+  items       OrderItem[]
+  subOrders   VendorOrder[]
+  payments    Payment[]
+  refunds     Refund[]
+  statusEvents OrderStatusEvent[]
+  returnRequests ReturnRequest[]
+
+  @@index([userId, placedAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id            String  @id @default(cuid())
+  orderId       String
+  productId     String
+  variantId     String
+  vendorId      String
+  titleSnapshot String
+  variantLabel  String // "Black / L"
+  unitPricePaisa Int
+  quantity      Int
+  lineTotalPaisa Int
+  commissionBps Int // rate applied at sale time, auditable
+  refundedQuantity Int @default(0)
+  order         Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product       Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+}
+
+model VendorOrder {
+  id                String   @id @default(cuid())
+  vendorOrderNo     String   @unique
+  orderId           String
+  vendorId          String
+  fulfillmentStatus String   @default("PENDING") // PENDING | PACKED | READY_FOR_DISPATCH | DISPATCHED | IN_TRANSIT | DELIVERED | EXCEPTION | RETURNED | CANCELLED
+  shippingPaisa     Int      @default(0)
+  itemsTotalPaisa   Int
+  placedAt          DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendor     VendorProfile @relation(fields: [vendorId], references: [id])
+  items      VendorOrderItem[]
+  shipments  Shipment[]
+  codCollections CodCollection[]
+  returnRequests ReturnRequest[]
+  ledger     LedgerEntry[]
+}
+
+model VendorOrderItem {
+  id            String  @id @default(cuid())
+  vendorOrderId String
+  orderItemId   String  @unique
+  quantity      Int
+  vendorOrder   VendorOrder @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+
+  @@index([vendorOrderId])
+}
+
+model OrderStatusEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  actorRole String // CUSTOMER | VENDOR | ADMIN | SYSTEM
+  actorId   String?
+  field     String // ORDER | PAYMENT | FULFILLMENT
+  fromValue String?
+  toValue   String
+  note      String?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+// ---------- Payments ----------
+
+model Payment {
+  id           String   @id @default(cuid())
+  orderId      String
+  method       String // COD | BANK_TRANSFER | CARD
+  amountPaisa  Int
+  status       String   @default("PENDING") // PENDING | AWAITING_VERIFICATION | VERIFIED | REJECTED | COLLECTED | RECONCILED | FAILED | REFUNDED
+  reference    String? // customer payment ref / gateway txn id
+  proofKey     String? // uploaded bank receipt, private storage
+  verifiedBy   String?
+  verifiedAt   DateTime?
+  rejectionReason String?
+  gatewayMeta  String? // JSON
+  createdAt    DateTime @default(now())
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  attempts     PaymentAttempt[]
+  refunds      Refund[]
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model PaymentAttempt {
+  id             String   @id @default(cuid())
+  paymentId      String
+  provider       String // SANDBOX | GATEWAY_CODE
+  idempotencyKey String   @unique
+  requestMeta    String?
+  responseMeta   String?
+  outcome        String   @default("INITIATED") // INITIATED | SUCCESS | FAILED
+  createdAt      DateTime @default(now())
+  payment        Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+}
+
+model PaymentWebhookEvent {
+  id        String   @id @default(cuid())
+  provider  String
+  eventId   String   @unique // dedupe
+  payload   String // raw JSON
+  processedAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model Refund {
+  id           String   @id @default(cuid())
+  orderId      String
+  paymentId    String
+  amountPaisa  Int
+  status       String   @default("REQUESTED") // REQUESTED | APPROVED | REJECTED | PROCESSING | COMPLETED
+  reason       String
+  method       String? // ORIGINAL | BANK_TRANSFER
+  bankReference String?
+  processedBy  String?
+  completedAt  DateTime?
+  createdAt    DateTime @default(now())
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  payment      Payment  @relation(fields: [paymentId], references: [id])
+
+  @@index([orderId])
+}
+
+// ---------- Shipping ----------
+
+model CourierProvider {
+  id      String  @id @default(cuid())
+  code    String  @unique // e.g. TRAX, LEAPPCS, SANDBOX
+  name    String
+  active  Boolean @default(false)
+  config  String? // JSON adapter config (api base, sandbox flag) — no secrets in plaintext in dev
+  services CourierService[]
+  shipments Shipment[]
+}
+
+model CourierService {
+  id          String  @id @default(cuid())
+  providerId  String
+  code        String // standard, express, sameday
+  name        String
+  etaDays     Int
+  baseRatePaisa Int
+  perKgPaisa  Int
+  provider    CourierProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  shippingRates ShippingRate[]
+}
+
+model ShippingRate {
+  id         String @id @default(cuid())
+  serviceId  String
+  zone       String // city name or "ALL"
+  ratePaisa  Int
+  freeOverPaisa Int? // free shipping threshold for this zone
+  service    CourierService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, zone])
+}
+
+model Shipment {
+  id            String   @id @default(cuid())
+  vendorOrderId String
+  providerId    String?
+  trackingCode  String?
+  awbNo         String?
+  status        String   @default("LABEL_CREATED") // LABEL_CREATED | PICKED_UP | IN_TRANSIT | OUT_FOR_DELIVERY | DELIVERED | FAILED_DELIVERY | RETURNED_TO_SENDER | EXCEPTION
+  weightGrams   Int?
+  bookedAt      DateTime @default(now())
+  deliveredAt   DateTime?
+  vendorOrder   VendorOrder @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+  provider      CourierProvider? @relation(fields: [providerId], references: [id])
+  events        TrackingEvent[]
+  codCollection CodCollection?
+
+  @@index([trackingCode])
+}
+
+model TrackingEvent {
+  id         String   @id @default(cuid())
+  shipmentId String
+  status     String
+  location   String?
+  note       String?
+  source     String   @default("MANUAL") // MANUAL | COURIER_API | SANDBOX
+  occurredAt DateTime @default(now())
+  shipment   Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId])
+}
+
+model CodCollection {
+  id             String   @id @default(cuid())
+  shipmentId     String   @unique
+  vendorOrderId  String
+  amountDuePaisa Int
+  amountCollectedPaisa Int?
+  courierDeductionPaisa Int @default(0)
+  netRemittedPaisa Int?
+  status         String   @default("AWAITING") // AWAITING | COLLECTED | REMITTED | DISPUTED | RECONCILED
+  remittedAt     DateTime?
+  reconciliationId String?
+  shipment     Shipment    @relation(fields: [shipmentId], references: [id])
+  vendorOrder  VendorOrder @relation(fields: [vendorOrderId], references: [id])
+  reconciliation CodReconciliation? @relation(fields: [reconciliationId], references: [id])
+
+  @@index([status])
+}
+
+model CodReconciliation {
+  id            String   @id @default(cuid())
+  period        String // e.g. 2026-11 or courier batch ref
+  courierCode   String
+  expectedPaisa Int
+  receivedPaisa Int
+  variancePaisa Int
+  status        String   @default("OPEN") // OPEN | BALANCED | DISPUTED
+  note          String?
+  createdAt     DateTime @default(now())
+  collections   CodCollection[]
+}
+
+// ---------- Finance ----------
+
+model CommissionRule {
+  id          String   @id @default(cuid())
+  scope       String   @default("PLATFORM") // PLATFORM | VENDOR
+  vendorId    String?
+  rateBps     Int // basis points (1050 = 10.5%)
+  excludesShipping Boolean @default(true)
+  appliesDiscounts Boolean @default(true)
+  effectiveFrom DateTime @default(now())
+  active      Boolean  @default(true)
+  createdBy   String?
+  createdAt   DateTime @default(now())
+
+  @@index([scope, active])
+}
+
+model LedgerEntry {
+  id           String   @id @default(cuid())
+  vendorId     String
+  entryType    String // SALE | COMMISSION | SHIPPING_ADJUSTMENT | REFUND | RETURN | CANCELLATION | ADJUSTMENT | PAYOUT | PAYOUT_REVERSAL | COD_RECONCILIATION
+  amountPaisa  Int // signed: credit +, debit -
+  currency     String   @default("PKR")
+  direction    String // CREDIT | DEBIT (derived mirror of sign, kept for clarity)
+  orderId      String?
+  vendorOrderId String?
+  reference    String? // payout id, refund id etc.
+  description  String
+  settleEligibleAt DateTime? // null = already eligible or n/a
+  settled      Boolean  @default(false)
+  reversalOfId String?
+  payoutRequestId String?
+  payoutRequest PayoutRequest? @relation("PayoutLedger", fields: [payoutRequestId], references: [id])
+  createdAt    DateTime @default(now())
+  vendor       VendorProfile @relation(fields: [vendorId], references: [id])
+  vendorOrder  VendorOrder? @relation(fields: [vendorOrderId], references: [id])
+
+  @@index([vendorId, createdAt])
+  @@index([vendorId, settled])
+}
+
+model PayoutRequest {
+  id          String   @id @default(cuid())
+  vendorId    String
+  amountPaisa Int
+  status      String   @default("REQUESTED") // REQUESTED | APPROVED | REJECTED | COMPLETED | CANCELLED
+  note        String?
+  decidedBy   String?
+  decidedAt   DateTime?
+  bankReference String? // required before COMPLETED
+  evidenceKey String?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  vendor      VendorProfile @relation(fields: [vendorId], references: [id])
+  ledger      LedgerEntry[] @relation("PayoutLedger")
+
+  @@index([vendorId, status])
+}
+
+// ---------- Returns ----------
+
+model ReturnRequest {
+  id            String   @id @default(cuid())
+  returnNo      String   @unique
+  orderId       String
+  vendorOrderId String
+  userId        String
+  status        String   @default("REQUESTED") // REQUESTED | UNDER_REVIEW | ADDITIONAL_INFO_REQUESTED | APPROVED | REJECTED | REFUND_INITIATED | COMPLETED
+  reasonCode    String // WRONG_SIZE | DAMAGED | NOT_AS_DESCRIBED | DEFECTIVE | OTHER
+  description   String?
+  adminNote     String?
+  decidedBy     String?
+  decidedAt     DateTime?
+  refundId      String?
+  createdAt     DateTime @default(now())
+  order         Order      @relation(fields: [orderId], references: [id])
+  vendorOrder   VendorOrder @relation(fields: [vendorOrderId], references: [id])
+  items         ReturnItem[]
+  evidence      ReturnEvidence[]
+
+  @@index([status])
+}
+
+model ReturnItem {
+  id              String @id @default(cuid())
+  returnRequestId String
+  orderItemId     String
+  quantity        Int
+  reason          String?
+  request         ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+}
+
+model ReturnEvidence {
+  id              String @id @default(cuid())
+  returnRequestId String
+  storageKey      String
+  mime            String
+  uploadedAt      DateTime @default(now())
+  request         ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+}
+
+// ---------- Platform operations ----------
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actorRole String?
+  action    String // e.g. VENDOR_APPROVED, PAYOUT_COMPLETED
+  entityType String
+  entityId  String?
+  meta      String? // JSON
+  ip        String?
+  createdAt DateTime @default(now())
+  actor     User?    @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model PlatformSetting {
+  key       String   @id // e.g. commission.default.bps
+  value     String // JSON-encoded scalar
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
