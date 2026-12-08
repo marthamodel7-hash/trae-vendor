@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 
 export function Table({ head, children, className }: { head: ReactNode[]; children: ReactNode; className?: string }) {
   return (
-    <div className="overflow-x-auto rounded-none border-white/10 bg-white/[0.02]">
+    <div className="overflow-x-auto rounded-none border-signal/20 bg-white/[0.02]">
       <table className={clsx('w-full text-left text-sm', className)}>
         <thead>
-          <tr className="border-b border-white/10 text-xs font-bold uppercase tracking-wideststr text-white/40">
+          <tr className="border-b border-signal/20 text-xs font-bold uppercase tracking-wideststr text-white/40">
             {head.map((h, i) => (
               <th key={i} className="px-4 py-3 font-bold">
                 {h}

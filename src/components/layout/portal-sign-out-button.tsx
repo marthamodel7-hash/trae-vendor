@@ -26,7 +26,7 @@ export function PortalSignOutButton() {
       onClick={() => void signOut()}
       disabled={busy}
       title="Sign out"
-      className="flex shrink-0 items-center gap-1 rounded-none border border-white/15 px-2 py-1 text-[11px] text-white/60 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+      className="flex shrink-0 items-center gap-1 rounded-none border border-white/15 px-2 py-1 text-[11px] text-white/60 transition-colors hover:border-signal/50 hover:text-white disabled:opacity-50"
     >
       <LogOut className="size-3.5" />
       {busy ? '…' : 'Sign out'}

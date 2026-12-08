@@ -22,7 +22,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className={clsx('border border-white/10 bg-black relative max-h-[85vh] w-full overflow-y-auto rounded-none bg-black/90 p-6 shadow-2xl', wide ? 'max-w-2xl' : 'max-w-md')}>
+      <div className={clsx('border border-signal/20 bg-black relative max-h-[85vh] w-full overflow-y-auto rounded-none bg-black/90 p-6 shadow-2xl', wide ? 'max-w-2xl' : 'max-w-md')}>
         {title && <p className="font-display text-lg uppercase tracking-tight text-white uppercase tracking-tight text-white mb-4 text-white">{title}</p>}
         {children}
       </div>
@@ -99,7 +99,7 @@ export function ToastViewport() {
         <div
           key={t.id}
           className={clsx(
-            'border border-white/10 bg-black pointer-events-auto animate-fade-up rounded-none px-4 py-3 text-sm shadow-lg',
+            'border border-signal/20 bg-black pointer-events-auto animate-fade-up rounded-none px-4 py-3 text-sm shadow-lg',
             t.kind === 'success' && 'border-l-2 border-l-success',
             t.kind === 'error' && 'border-l-2 border-l-danger',
             t.kind === 'info' && 'border-l-2 border-l-info',
