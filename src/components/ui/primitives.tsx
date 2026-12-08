@@ -16,14 +16,14 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
     <button
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-none font-bold uppercase tracking-widest transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-white/70 focus-visible:outline-offset-2',
+        'inline-flex items-center justify-center gap-2 rounded-none font-bold uppercase tracking-widest transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-signal/80 focus-visible:outline-offset-2',
         size === 'sm' && 'h-9 px-4 text-[11px]',
         size === 'md' && 'h-10 px-6 text-xs',
         size === 'lg' && 'h-14 px-10 text-xs',
-        variant === 'primary' && 'bg-white text-black hover:bg-white/80',
-        variant === 'secondary' && 'border border-white/20 bg-transparent text-white hover:bg-white hover:text-black',
+        variant === 'primary' && 'bg-signal text-white hover:bg-brand-bright',
+        variant === 'secondary' && 'border border-white/20 bg-transparent text-white hover:bg-signal hover:text-white',
         variant === 'ghost' && 'bg-transparent text-white/60 hover:text-white',
-        variant === 'danger' && 'border border-danger/40 bg-danger/10 text-danger hover:bg-danger hover:text-black',
+        variant === 'danger' && 'border border-danger/40 bg-danger/10 text-danger hover:bg-danger hover:text-white',
         variant === 'glass' && 'border border-white/10 bg-white/5 text-white hover:bg-white/10',
         className,
       )}
@@ -38,7 +38,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
 /* ---------- Inputs ---------- */
 
 const fieldBase =
-  'w-full rounded-none border border-white/20 bg-black px-4 h-12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white transition-colors';
+  'w-full rounded-none border border-white/20 bg-black px-4 h-12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-signal transition-colors';
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={clsx(fieldBase, className)} {...rest} />;
@@ -82,7 +82,7 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: 'neutr
         tone === 'warning' && 'bg-warning/15 text-warning',
         tone === 'danger' && 'bg-danger/15 text-danger',
         tone === 'info' && 'bg-info/15 text-info',
-        tone === 'signal' && 'bg-white/15 text-white',
+        tone === 'signal' && 'bg-signal/20 text-signal',
         className,
       )}
     >

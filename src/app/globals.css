@@ -13,7 +13,9 @@
   --color-muted: rgba(255, 255, 255, 0.6); /* secondary text */
   --color-faint: rgba(255, 255, 255, 0.35); /* tertiary */
 
-  --color-signal: #ffffff; /* monochrome accent */
+  --color-signal: #c1121f; /* brand red — primary accent */
+  --color-brand: #8b0000; /* deep brand red (wordmark "Dolls") */
+  --color-brand-bright: #e6152b; /* hover / highlight red */
   --color-success: #5fbf7a;
   --color-warning: #d9a441;
   --color-danger: #e06a5f;
@@ -42,8 +44,8 @@ body {
 }
 
 ::selection {
-  background: #ffffff;
-  color: #000000;
+  background: #c1121f;
+  color: #ffffff;
 }
 
 /* thin industrial scrollbar */
