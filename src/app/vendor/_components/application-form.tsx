@@ -88,7 +88,7 @@ export default function ApplicationForm({
   const [products, setProducts] = useState<StagedProduct[]>([blankProduct(categories[0]?.id ?? '')]);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [confirmation, setConfirmation] = useState<{ applicationId: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ applicationId: string; credentialsSet?: boolean } | null>(null);
 
   const setField = (k: keyof Section1, v: string) => setS1((prev) => ({ ...prev, [k]: v }));
 
@@ -156,15 +156,17 @@ export default function ApplicationForm({
       toast('error', `Please upload: ${missing.map((t) => DOC_LABELS[t]).join(', ')}`);
       return;
     }
-    if (mode === 'anonymous' && accountPassword.length < 10) {
-      toast('error', 'Choose a password with at least 10 characters.');
+    if (mode === 'anonymous' && accountPassword.length > 0 && accountPassword.length < 10) {
+      toast('error', 'Leave the password blank, or use at least 10 characters.');
       return;
     }
     const url = mode === 'resubmit' ? '/api/vendor/application/resubmit' : mode === 'authenticated' ? '/api/vendor/apply' : '/api/vendor/apply-anonymous';
-    const body = mode === 'anonymous' ? { ...buildPayload(), contactName, accountPassword } : buildPayload();
+    const body = mode === 'anonymous'
+      ? { ...buildPayload(), contactName, ...(accountPassword ? { accountPassword } : {}) }
+      : buildPayload();
     setSubmitting(true);
     try {
-      const res = await apiFetch<{ applicationId: string }>(url, { method: 'POST', body });
+      const res = await apiFetch<{ applicationId: string; credentialsSet?: boolean }>(url, { method: 'POST', body });
       setConfirmation(res);
       window.scrollTo({ top: 0 });
     } catch (err) {
@@ -191,12 +193,26 @@ export default function ApplicationForm({
         <p className="mt-6 rounded-none bg-black px-4 py-3 font-mono text-sm text-white">Application ID: {confirmation.applicationId}</p>
         {mode === 'anonymous' ? (
           <div className="mt-6 space-y-3 text-sm text-white/60">
-            <p>
-              Sign in any time with <span className="text-white">{s1.email}</span> and the password you chose to check the status here.
-            </p>
-            <a href="/auth/login?next=/vendor/application">
-              <Button>Go to sign in</Button>
-            </a>
+            {confirmation.credentialsSet ? (
+              <>
+                <p>
+                  Sign in any time with <span className="text-white">{s1.email}</span> and the password you chose to check the status here.
+                </p>
+                <a href="/auth/login?next=/vendor/application">
+                  <Button>Check application status</Button>
+                </a>
+              </>
+            ) : (
+              <>
+                <p>
+                  No account needed. Keep your application ID — the team will review your store and reach you at{' '}
+                  <span className="text-white">{s1.email}</span> with the decision.
+                </p>
+                <a href="/">
+                  <Button>Back to the storefront</Button>
+                </a>
+              </>
+            )}
           </div>
         ) : (
           <div className="mt-6">
@@ -221,7 +237,7 @@ export default function ApplicationForm({
           <Field label="Legal name" required error={err('legalName')}>
             <Input value={s1.legalName} onChange={(e) => setField('legalName', e.target.value)} placeholder="Owner / registered entity" />
           </Field>
-          <Field label="Business email" required error={err('email')} hint={mode === 'anonymous' ? 'Also your sign-in email' : undefined}>
+          <Field label="Business email" required error={err('email')} hint={mode === 'anonymous' ? 'Where the team will reach you' : undefined}>
             <Input type="email" value={mode === 'anonymous' ? s1.email : accountEmail ?? s1.email} onChange={(e) => setField('email', e.target.value)} disabled={mode !== 'anonymous' && !!accountEmail} />
           </Field>
           <Field label="Phone" required error={err('phone')} hint="e.g. +1 213 555 0147">
@@ -257,11 +273,11 @@ export default function ApplicationForm({
             <Field label="Your name (applicant)" required>
               <Input value={contactName} onChange={(e) => setContactName(e.target.value)} />
             </Field>
-            <Field label="Choose a sign-in password" required hint="At least 10 characters">
-              <Input type="password" value={accountPassword} onChange={(e) => setAccountPassword(e.target.value)} />
+            <Field label="Password (optional)" hint="Only if you want to check your status online — leave blank to apply without an account">
+              <Input type="password" value={accountPassword} onChange={(e) => setAccountPassword(e.target.value)} autoComplete="new-password" />
             </Field>
             <p className="sm:col-span-2 text-xs text-white/40">
-              An account is created for you in <span className="text-white">pending</span> state — sign in later with this email and password to check the application status.
+              Applying needs <span className="text-white">no account and no sign-in</span>. If you leave the password blank we simply keep your application on file and the team contacts you at the email above. Set one only if you want to track the status yourself.
             </p>
           </div>
         )}

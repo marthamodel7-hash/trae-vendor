@@ -1,4 +1,5 @@
 import 'server-only';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { redirect } from 'next/navigation';
@@ -117,7 +118,10 @@ export type ApplicationPayload = z.infer<typeof applicationPayloadSchema>;
 
 export const anonymousPayloadSchema = applicationPayloadSchema.extend({
   contactName: z.string().trim().min(2).max(80),
-  accountPassword: passwordSchema,
+  // Optional — applying never requires an account. Applicants who want to track
+  // status online can set a password; leaving it blank creates an unusable
+  // throwaway credential and they are never asked to sign in.
+  accountPassword: passwordSchema.optional(),
 });
 
 export const productInputSchema = productSchema;
@@ -435,7 +439,9 @@ export async function applyAnonymous(input: z.infer<typeof anonymousPayloadSchem
   await assertRequiredDocuments(input.documents);
   await assertStorageKeysExist(input.documents.map((d) => d.storageKey));
   for (const p of input.products) p.imageKeys.forEach(assertUploadUrl);
-  const passwordHash = await hashPassword(input.accountPassword);
+  // No password supplied -> an unguessable throwaway credential. The applicant is
+  // never asked to sign in; the account exists only to anchor the application.
+  const passwordHash = await hashPassword(input.accountPassword ?? crypto.randomBytes(32).toString('base64url'));
   let newUserId: string | null = null;
   const application = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
@@ -447,7 +453,7 @@ export async function applyAnonymous(input: z.infer<typeof anonymousPayloadSchem
   });
   // AuditLog.actorId references User.id — use the new user's id, not the application id.
   await recordAudit({ actorId: newUserId, actorRole: ROLE.VENDOR, action: 'VENDOR_APPLICATION_SUBMITTED_ANONYMOUS', entityType: 'VendorApplication', entityId: application.id, meta: { storeName: input.storeName }, ip });
-  return { applicationId: application.id, status: application.status };
+  return { applicationId: application.id, status: application.status, credentialsSet: Boolean(input.accountPassword) };
 }
 
 /** POST /api/vendor/apply — logged-in user WITHOUT a vendor profile becomes an applicant. */

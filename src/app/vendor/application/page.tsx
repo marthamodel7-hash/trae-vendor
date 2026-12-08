@@ -50,7 +50,7 @@ export default async function VendorApplicationPage() {
           profile
             ? `Store: ${profile.storeName}`
             : !user
-              ? 'Apply to sell on TRAЕ. Choose a sign-in password below — you will use it (and this email) to track your application.'
+              ? 'Apply to sell on Diesel Dolls. No account and no sign-in needed — the team reviews your store and reaches you by email.'
               : user.role === ROLE.CUSTOMER
                 ? 'Become a vendor — submit your store application. Your customer account will be converted to a vendor account (pending approval).'
                 : 'Submit your store application to unlock the vendor workspace.'
