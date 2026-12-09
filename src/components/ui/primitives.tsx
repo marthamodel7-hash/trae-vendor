@@ -38,7 +38,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
 /* ---------- Inputs ---------- */
 
 const fieldBase =
-  'w-full rounded-none border border-signal/30 bg-black px-4 h-12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-signal transition-colors';
+  'w-full rounded-none border border-signal/30 bg-black px-4 h-12 text-base text-white placeholder:text-white/60 focus:outline-none focus:border-signal transition-colors';
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={clsx(fieldBase, className)} {...rest} />;
@@ -64,7 +64,7 @@ export function Field({ label, error, hint, children, required }: { label: strin
         {required && <span className="text-danger"> *</span>}
       </span>
       {children}
-      {hint && !error && <span className="block text-xs text-white/40">{hint}</span>}
+      {hint && !error && <span className="block text-xs text-white/65">{hint}</span>}
       {error && <span className="block text-xs font-bold uppercase tracking-wider text-danger">{error}</span>}
     </label>
   );
@@ -158,7 +158,7 @@ export function Price({ paisa, compareAtPaisa, size = 'md' }: { paisa: number; c
         {formatUSD(paisa)}
       </span>
       {off !== null && compareAtPaisa && (
-        <span className="text-xs text-white/40 line-through tabular-nums">{formatUSD(compareAtPaisa)}</span>
+        <span className="text-xs text-white/65 line-through tabular-nums">{formatUSD(compareAtPaisa)}</span>
       )}
       {off !== null && <span className="text-[11px] font-bold text-white">−{off}%</span>}
     </span>

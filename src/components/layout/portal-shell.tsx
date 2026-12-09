@@ -35,7 +35,7 @@ export function PortalShell({
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-6">
           {sections.map((s) => (
             <div key={s.heading}>
-              <p className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.4em] text-white/40">{s.heading}</p>
+              <p className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.4em] text-white/65">{s.heading}</p>
               <div className="space-y-0.5">
                 {s.items.map((item) => (
                   <Link
@@ -43,7 +43,7 @@ export function PortalShell({
                     href={item.href}
                     className="group flex items-center gap-2.5 rounded-none px-3 py-2 text-[13px] text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white"
                   >
-                    {item.icon && <span className="text-white/40 group-hover:text-white [&>svg]:size-4">{item.icon}</span>}
+                    {item.icon && <span className="text-white/65 group-hover:text-white [&>svg]:size-4">{item.icon}</span>}
                     <span className="flex-1">{item.label}</span>
                     {!!item.badge && item.badge > 0 && (
                       <span className={clsx('rounded-none px-1.5 py-0.5 text-[10px] font-semibold tabular-nums', accent === 'signal' ? 'bg-white/15 text-white' : 'bg-white/15 text-white')}>
@@ -60,7 +60,7 @@ export function PortalShell({
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-[13px] text-white">{user.name}</p>
-              <p className="truncate text-xs text-white/40">{user.email}</p>
+              <p className="truncate text-xs text-white/65">{user.email}</p>
             </div>
             <PortalSignOutButton />
           </div>
@@ -70,7 +70,7 @@ export function PortalShell({
       <div className="min-w-0 flex-1">
         <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between px-5 lg:hidden">
           <Link href={brand.href} className="font-display text-sm uppercase tracking-tight text-white">
-            {brand.label} <span className="text-white/40">/ {brand.sub}</span>
+            {brand.label} <span className="text-white/65">/ {brand.sub}</span>
           </Link>
           <div className="flex gap-2">{actions}</div>
         </header>
@@ -98,7 +98,7 @@ export function PageHeader({ title, body, actions }: { title: string; body?: str
 export function StatCard({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'up' | 'down' | 'neutral' }) {
   return (
     <div className="rounded-card hairline bg-black/70 p-5">
-      <p className="text-xs font-bold uppercase tracking-widestst text-white/40">{label}</p>
+      <p className="text-xs font-bold uppercase tracking-widestst text-white/65">{label}</p>
       <p className="mt-2 font-display text-[22px] tabular-nums text-white">{value}</p>
       {sub && <p className={clsx('mt-1 text-xs', tone === 'up' ? 'text-success' : tone === 'down' ? 'text-danger' : 'text-white/60')}>{sub}</p>}
     </div>

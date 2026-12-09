@@ -13,7 +13,7 @@
   --color-muted: rgba(255, 255, 255, 0.6); /* secondary text */
   --color-faint: rgba(255, 255, 255, 0.35); /* tertiary */
 
-  --color-signal: #c1121f; /* brand red — primary accent */
+  --color-signal: #c1121f; /* brand red - primary accent */
   --color-brand: #8b0000; /* deep brand red (wordmark "Dolls") */
   --color-brand-bright: #e6152b; /* hover / highlight red */
   --color-success: #5fbf7a;
@@ -21,12 +21,12 @@
   --color-danger: #e06a5f;
   --color-info: #6aa8d9;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-archivo-black), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 0rem;
 
-  /* glass — used selectively, not everywhere */
+  /* glass - used selectively, not everywhere */
   --color-glass: rgba(0, 0, 0, 0.55);
   --color-glass-strong: rgba(0, 0, 0, 0.72);
   --color-hairline: rgba(193, 18, 31, 0.22); /* red-tinted hairline */
@@ -37,6 +37,7 @@
 }
 
 body {
+  caret-color: #c1121f;
   background: #000000;
   color: #ffffff;
   font-family: var(--font-sans);
@@ -73,6 +74,11 @@ body {
 
 @utility text-balance-tight {
   text-wrap: balance;
+}
+
+/* body copy: avoid one-word orphan lines */
+@utility text-pretty {
+  text-wrap: pretty;
 }
 
 /* subtle entrance, used sparingly */
