@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { PortalLoginForm } from '../../_components/portal-login-form';
 import { Skeleton } from '@/components/ui/primitives';
 
@@ -19,6 +20,12 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <Inner searchParams={searchParams} />
       </Suspense>
+      <p className="border-t border-white/10 pt-4 text-center text-sm text-white/60">
+        New here?{' '}
+        <Link href="/vendor/application" className="font-bold text-white underline-offset-4 hover:underline">
+          Apply to become a vendor
+        </Link>
+      </p>
     </div>
   );
 }
