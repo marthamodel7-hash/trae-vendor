@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Button, Field, Input, Select, Textarea, Badge } from '@/components/ui/primitives';
 import { toast } from '@/components/ui/overlay';
 import { apiFetch, uploadForm, fieldErrors, ClientApiError } from './api-client';
@@ -208,9 +209,9 @@ export default function ApplicationForm({
                   No account needed. Keep your application ID — the team will review your store and reach you at{' '}
                   <span className="text-white">{s1.email}</span> with the decision.
                 </p>
-                <a href="/">
+                <Link href="/">
                   <Button>Back to the storefront</Button>
-                </a>
+                </Link>
               </>
             )}
           </div>
